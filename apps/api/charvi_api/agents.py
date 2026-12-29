@@ -25,6 +25,12 @@ class AgentSettings(BaseSettings):
     ollama_presence_penalty: float = Field(default=0.0, ge=-2.0, le=2.0)
     ollama_seed: int | None = None
     ollama_timeout_seconds: int = Field(default=180, ge=5, le=600)
+    ollama_num_ctx: int = Field(default=4096, ge=512, le=131072)
+    ollama_top_k: int = Field(default=40, ge=0, le=1000)
+    ollama_min_p: float = Field(default=0.0, ge=0.0, le=1.0)
+    ollama_repeat_penalty: float = Field(default=1.1, ge=0.5, le=2.0)
+    ollama_repeat_last_n: int = Field(default=64, ge=-1, le=131072)
+    ollama_keep_alive: str = "5m"
     openai_api_key: str = ""
     openai_model: str = ""
     openai_base_url: str = "https://api.openai.com/v1"
