@@ -39,6 +39,10 @@ Browser Use runs in a separate container under apps/browser-worker; it is delibe
 
 For Linux, Compose adds host.docker.internal via host-gateway. Ollama must listen on an interface reachable from the Docker bridge; restrict firewall access to the local Docker network and never expose port 11434 publicly. Docker Desktop on Windows/macOS normally provides host.docker.internal. The API catalog indicates that configuration is present; it does not promise that the model server is online.
 
+## Ollama inference settings
+
+The local coordinator supports validated environment settings for temperature, top-p, maximum output tokens, frequency/presence penalties, optional seed and request timeout. See the root `.env.example` and `docs/architecture/MODEL_PROVIDER_STRATEGY.md` for defaults, ranges and context-window setup. The defaults are starting points, not claims that one configuration is optimal for every model. Model context length is configured through an Ollama Modelfile rather than assumed to be a generic chat-completions request parameter.
+
 ## Optional paid coordinator
 
 To opt into OpenAI instead, set COORDINATOR_PROVIDER=openai, OPENAI_API_KEY and OPENAI_MODEL. API usage is billed separately from ChatGPT subscriptions. No OpenAI key is required when using Ollama.
