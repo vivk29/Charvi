@@ -8,6 +8,7 @@ Charvi is a voice-and-text personal AI operating system with one conversational 
 - **Control plane:** Python 3.12 + FastAPI. Owns identity, workspace access, action policy, approvals, audit events and task routing.
 - **Orchestration:** LangGraph coordinates specialist workflows; it is not itself an AI model.
 - **Coordinator intelligence:** Ollama is the default local model provider. OpenAI is optional; Claude and Gemini are not required.
+- **Local model controls:** Charvi uses Ollama's native chat API with configurable sampling, output-length, context, repetition and keep-alive settings; the machine's RAM/VRAM determines practical model and context sizes.
 - **Specialist agents:** OpenHands for approval-gated coding, Browser Use in a separate read-only browser worker, Hermes for general work, and OpenClaw as an optional isolated device runtime with owner approval required for device control. n8n is a planned workflow executor.
 - **Data plane:** Supabase PostgreSQL/Auth. RLS protects tenant data; privileged operations are restricted to trusted backend services. LangGraph checkpoints are isolated in the non-exposed charvi_memory schema.
 - **Devices:** cloud-first; laptop worker connects outbound over authenticated TLS and receives narrowly scoped jobs.
