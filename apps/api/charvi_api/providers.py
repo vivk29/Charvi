@@ -9,7 +9,7 @@ from .agents import AgentResult, AgentSettings, OpenAIResponsesBackend
 
 
 class OllamaCoordinatorBackend:
-    """Coordinator backed by an Ollama model through its OpenAI-compatible endpoint."""
+    """Coordinator backed by Ollama native chat API for full runtime options."""
 
     agent_id = "ollama"
     capabilities = ("reasoning", "planning", "writing", "coding", "analysis")
@@ -26,26 +26,35 @@ class OllamaCoordinatorBackend:
         headers = {"Content-Type": "application/json"}
         if self.settings.ollama_api_key:
             headers["Authorization"] = f"Bearer {self.settings.ollama_api_key}"
-        generation_options: dict[str, Any] = {
+        options: dict[str, Any] = {
             "temperature": self.settings.ollama_temperature,
             "top_p": self.settings.ollama_top_p,
-            "max_tokens": self.settings.ollama_max_tokens,
+            "num_predict": self.settings.ollama_max_tokens,
             "frequency_penalty": self.settings.ollama_frequency_penalty,
             "presence_penalty": self.settings.ollama_presence_penalty,
+            "num_ctx": self.settings.ollama_num_ctx,
+            "top_k": self.settings.ollama_top_k,
+            "min_p": self.settings.ollama_min_p,
+            "repeat_penalty": self.settings.ollama_repeat_penalty,
+            "repeat_last_n": self.settings.ollama_repeat_last_n,
         }
         if self.settings.ollama_seed is not None:
-            generation_options["seed"] = self.settings.ollama_seed
+            options["seed"] = self.settings.ollama_seed
+        base_url = self.settings.ollama_base_url.rstrip("/")
+        if base_url.endswith("/v1"):
+            base_url = base_url[:-3]
         try:
             async with httpx.AsyncClient(
                 timeout=httpx.Timeout(float(self.settings.ollama_timeout_seconds))
             ) as client:
                 response = await client.post(
-                    f"{self.settings.ollama_base_url.rstrip('/')}/chat/completions",
+                    f"{base_url}/api/chat",
                     headers=headers,
                     json={
                         "model": self.settings.ollama_model,
                         "stream": False,
-                        **generation_options,
+                        "keep_alive": self.settings.ollama_keep_alive,
+                        "options": options,
                         "messages": [
                             {
                                 "role": "system",
@@ -58,14 +67,14 @@ class OllamaCoordinatorBackend:
                             },
                             {
                                 "role": "user",
-                                "content": f"User request:\n{task}\n\nSpecialist results and context:\n{context}",
+                                "content": f"User request:\\n{task}\\n\\nSpecialist results and context:\\n{context}",
                             },
                         ],
                     },
                 )
                 response.raise_for_status()
                 data: dict[str, Any] = response.json()
-            output = data["choices"][0]["message"]["content"]
+            output = data["message"]["content"]
             if not isinstance(output, str) or not output.strip():
                 return AgentResult(self.agent_id, "failed", error="Ollama returned no text output.")
             return AgentResult(self.agent_id, "completed", output=output)
@@ -184,6 +193,12 @@ async def coordinator_status(settings: AgentSettings) -> dict[str, Any]:
                 "frequency_penalty": settings.ollama_frequency_penalty,
                 "presence_penalty": settings.ollama_presence_penalty,
                 "seed": settings.ollama_seed,
+                "num_ctx": settings.ollama_num_ctx,
+                "top_k": settings.ollama_top_k,
+                "min_p": settings.ollama_min_p,
+                "repeat_penalty": settings.ollama_repeat_penalty,
+                "repeat_last_n": settings.ollama_repeat_last_n,
+                "keep_alive": settings.ollama_keep_alive,
                 "timeout_seconds": settings.ollama_timeout_seconds,
             },
         }
@@ -195,16 +210,19 @@ async def coordinator_status(settings: AgentSettings) -> dict[str, Any]:
             headers["Authorization"] = f"Bearer {settings.ollama_api_key}"
         try:
             async with httpx.AsyncClient(timeout=httpx.Timeout(5.0)) as client:
+                base_url = settings.ollama_base_url.rstrip("/")
+                if base_url.endswith("/v1"):
+                    base_url = base_url[:-3]
                 response = await client.get(
-                    f"{settings.ollama_base_url.rstrip('/')}/models",
+                    f"{base_url}/api/tags",
                     headers=headers,
                 )
                 response.raise_for_status()
                 payload = response.json()
             model_ids = [
-                item.get("id")
-                for item in payload.get("data", [])
-                if isinstance(item, dict) and isinstance(item.get("id"), str)
+                item.get("name")
+                for item in payload.get("models", [])
+                if isinstance(item, dict) and isinstance(item.get("name"), str)
             ]
             result["reachable"] = True
             result["model_available"] = settings.ollama_model in model_ids
