@@ -20,6 +20,33 @@ Charvi's default coordinator provider is **Ollama**, using its OpenAI-compatible
 
 On Linux, Docker may need an explicit host-gateway mapping (provided in the Compose API service) and Ollama must listen on an interface reachable from the Docker bridge. Restrict host firewall access to the local Docker network; do not expose port 11434 publicly. On Windows/macOS Docker Desktop, host.docker.internal is normally available.
 
+## Ollama inference controls
+
+The API reads the following server-side environment variables and applies them to local chat-completion requests:
+
+| Variable | Default | Purpose |
+|---|---:|---|
+| `OLLAMA_TEMPERATURE` | `0.2` | Lower values favour more consistent responses; higher values allow more variation. |
+| `OLLAMA_TOP_P` | `0.9` | Nucleus-sampling limit. |
+| `OLLAMA_MAX_TOKENS` | `2048` | Maximum generated output tokens for one response. |
+| `OLLAMA_FREQUENCY_PENALTY` | `0.0` | Discourages repeated token use when supported by the model/server. |
+| `OLLAMA_PRESENCE_PENALTY` | `0.0` | Encourages introducing new terms/topics when supported. |
+| `OLLAMA_SEED` | blank | Optional seed for more repeatable sampling; model support varies. |
+| `OLLAMA_TIMEOUT_SECONDS` | `180` | Request timeout. |
+
+These are inference controls, not learned model weights or a substitute for a capable model. Defaults are conservative starting values and should be tuned only after testing the selected model on Charvi's real tasks. The API validates numeric ranges and reports the active non-secret settings through model status.
+
+### Context-window configuration
+
+Context size is a separate model/runtime setting. Ollama's OpenAI-compatible API does not expose a universal per-request context-window control. Create a local model variant with a Modelfile when needed:
+
+```text
+FROM <your-installed-model-tag>
+PARAMETER num_ctx 8192
+```
+
+Then run `ollama create charvi-local -f Modelfile` and set `OLLAMA_MODEL=charvi-local`. Choose the context size only after checking available RAM/VRAM; larger context consumes more memory. Keep the original model tag unchanged so it remains easy to roll back.
+
 ## Provider policy
 
 - Ollama is the default and preferred no-subscription path.
