@@ -22,7 +22,7 @@ def test_ollama_status_checks_model_list_without_generation(monkeypatch) -> None
             return None
 
         def json(self):
-            return {"data": [{"id": "qwen2.5:7b"}, {"id": "llama3.2:3b"}]}
+            return {"models": [{"name": "qwen2.5:7b"}, {"name": "llama3.2:3b"}]}
 
     class FakeClient:
         def __init__(self, *args, **kwargs):
@@ -46,7 +46,7 @@ def test_ollama_status_checks_model_list_without_generation(monkeypatch) -> None
         ollama_api_key="local-token",
     )
     result = asyncio.run(coordinator_status(settings))
-    assert requested["url"] == "http://localhost:11434/v1/models"
+    assert requested["url"] == "http://localhost:11434/api/tags"
     assert requested["headers"]["Authorization"] == "Bearer local-token"
     assert result["reachable"] is True
     assert result["model_available"] is True
@@ -55,6 +55,7 @@ def test_ollama_status_checks_model_list_without_generation(monkeypatch) -> None
     assert result["generation"]["temperature"] == 0.2
     assert result["generation"]["top_p"] == 0.9
     assert result["generation"]["max_tokens"] == 2048
+    assert result["generation"]["num_ctx"] == 4096
 
 
 def test_ollama_status_distinguishes_missing_model(monkeypatch) -> None:
@@ -63,7 +64,7 @@ def test_ollama_status_distinguishes_missing_model(monkeypatch) -> None:
             return None
 
         def json(self):
-            return {"data": [{"id": "llama3.2:3b"}]}
+            return {"models": [{"name": "llama3.2:3b"}]}
 
     class FakeClient:
         def __init__(self, *args, **kwargs):
@@ -174,7 +175,7 @@ def test_ollama_coordinator_sends_configured_generation_parameters(monkeypatch) 
             return None
 
         def json(self):
-            return {"choices": [{"message": {"content": "Charvi is ready."}}]}
+            return {"message": {"content": "Charvi is ready."}}
 
     class FakeClient:
         def __init__(self, *args, **kwargs):
@@ -205,13 +206,19 @@ def test_ollama_coordinator_sends_configured_generation_parameters(monkeypatch) 
     result = asyncio.run(build_coordinator(settings).invoke(task="Hello", context=""))
     assert result.status == "completed"
     assert result.output == "Charvi is ready."
-    assert requested["url"] == "http://localhost:11434/v1/chat/completions"
-    assert requested["body"]["temperature"] == 0.35
-    assert requested["body"]["top_p"] == 0.85
-    assert requested["body"]["max_tokens"] == 1536
-    assert requested["body"]["frequency_penalty"] == 0.1
-    assert requested["body"]["presence_penalty"] == 0.05
-    assert requested["body"]["seed"] == 42
+    assert requested["url"] == "http://localhost:11434/api/chat"
+    assert requested["body"]["options"]["temperature"] == 0.35
+    assert requested["body"]["options"]["top_p"] == 0.85
+    assert requested["body"]["options"]["num_predict"] == 1536
+    assert requested["body"]["options"]["frequency_penalty"] == 0.1
+    assert requested["body"]["options"]["presence_penalty"] == 0.05
+    assert requested["body"]["options"]["seed"] == 42
+    assert requested["body"]["options"]["num_ctx"] == 4096
+    assert requested["body"]["options"]["top_k"] == 40
+    assert requested["body"]["options"]["min_p"] == 0.0
+    assert requested["body"]["options"]["repeat_penalty"] == 1.1
+    assert requested["body"]["options"]["repeat_last_n"] == 64
+    assert requested["body"]["keep_alive"] == "5m"
     assert requested["timeout"].read == 240.0
 
 
