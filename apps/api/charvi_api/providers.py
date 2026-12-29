@@ -26,14 +26,26 @@ class OllamaCoordinatorBackend:
         headers = {"Content-Type": "application/json"}
         if self.settings.ollama_api_key:
             headers["Authorization"] = f"Bearer {self.settings.ollama_api_key}"
+        generation_options: dict[str, Any] = {
+            "temperature": self.settings.ollama_temperature,
+            "top_p": self.settings.ollama_top_p,
+            "max_tokens": self.settings.ollama_max_tokens,
+            "frequency_penalty": self.settings.ollama_frequency_penalty,
+            "presence_penalty": self.settings.ollama_presence_penalty,
+        }
+        if self.settings.ollama_seed is not None:
+            generation_options["seed"] = self.settings.ollama_seed
         try:
-            async with httpx.AsyncClient(timeout=httpx.Timeout(180.0)) as client:
+            async with httpx.AsyncClient(
+                timeout=httpx.Timeout(float(self.settings.ollama_timeout_seconds))
+            ) as client:
                 response = await client.post(
                     f"{self.settings.ollama_base_url.rstrip('/')}/chat/completions",
                     headers=headers,
                     json={
                         "model": self.settings.ollama_model,
                         "stream": False,
+                        **generation_options,
                         "messages": [
                             {
                                 "role": "system",
@@ -165,6 +177,15 @@ async def coordinator_status(settings: AgentSettings) -> dict[str, Any]:
             "reachable": False if configured else None,
             "model": settings.ollama_model or None,
             "model_available": False if configured else None,
+            "generation": {
+                "temperature": settings.ollama_temperature,
+                "top_p": settings.ollama_top_p,
+                "max_tokens": settings.ollama_max_tokens,
+                "frequency_penalty": settings.ollama_frequency_penalty,
+                "presence_penalty": settings.ollama_presence_penalty,
+                "seed": settings.ollama_seed,
+                "timeout_seconds": settings.ollama_timeout_seconds,
+            },
         }
         if not configured:
             result["message"] = "Set OLLAMA_BASE_URL and OLLAMA_MODEL."
