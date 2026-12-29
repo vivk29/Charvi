@@ -7,7 +7,7 @@ Charvi exposes one assistant surface and routes work to specialist runtimes thro
 | Component | Role | Requirement |
 |---|---|---|
 | LangGraph | Plans and coordinates specialist workflows | Core orchestration |
-| Ollama | Local coordinator model via OpenAI-compatible endpoint | Preferred; no per-token provider bill |
+| Ollama | Local coordinator model via native /api/chat endpoint | Preferred; no per-token provider bill |
 | OpenHands Agent Server | Coding, debugging and test execution in an isolated workspace | Optional; disabled until sandbox and approval dispatch are configured |
 | Browser Use | Browser research and page extraction in a separate worker | Optional; disabled by default |
 | Hermes Agent | General assistant/research/planning runtime | Optional |
@@ -33,7 +33,7 @@ Browser Use runs in a separate container under apps/browser-worker; it is delibe
 3. Confirm Ollama responds locally at http://localhost:11434.
 4. Copy .env.example to .env and set:
    - COORDINATOR_PROVIDER=ollama
-   - OLLAMA_BASE_URL=http://host.docker.internal:11434/v1
+   - OLLAMA_BASE_URL=http://host.docker.internal:11434
    - OLLAMA_MODEL to the exact model tag installed in Ollama
 5. Start the Charvi API with Docker Compose and inspect GET /v1/agents.
 
@@ -41,7 +41,7 @@ For Linux, Compose adds host.docker.internal via host-gateway. Ollama must liste
 
 ## Ollama inference settings
 
-The local coordinator supports validated environment settings for temperature, top-p, maximum output tokens, frequency/presence penalties, optional seed and request timeout. See the root `.env.example` and `docs/architecture/MODEL_PROVIDER_STRATEGY.md` for defaults, ranges and context-window setup. The defaults are starting points, not claims that one configuration is optimal for every model. Model context length is configured through an Ollama Modelfile rather than assumed to be a generic chat-completions request parameter.
+The local coordinator uses Ollama's native `/api/chat` endpoint and supports validated environment settings for temperature, top-p, maximum output tokens, frequency/presence penalties, optional seed, context length, top-k, min-p, repetition controls, model keep-alive and request timeout. See the root `.env.example` and `docs/architecture/MODEL_PROVIDER_STRATEGY.md` for defaults, ranges and context-window setup. The defaults are starting points, not claims that one configuration is optimal for every model. The active values are included in model status; larger context lengths require more RAM/VRAM.
 
 ## Optional paid coordinator
 
