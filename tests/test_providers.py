@@ -232,3 +232,7 @@ def test_ollama_generation_settings_are_range_validated() -> None:
         AgentSettings(ollama_top_p=1.5)
     with pytest.raises(ValidationError):
         AgentSettings(ollama_max_tokens=0)
+    with pytest.raises(ValidationError):
+        AgentSettings(ollama_num_ctx=128)
+    with pytest.raises(ValidationError):
+        AgentSettings(ollama_top_k=-1)
